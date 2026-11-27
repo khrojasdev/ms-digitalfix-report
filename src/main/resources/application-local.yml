@@ -1,7 +1,5 @@
 logging:
   level:
     cl.duoc.digitalfix.report: DEBUG
-spring:
-  kafka:
-    listener:
-      auto-startup: false
+# Para correr sin brokers de Kafka: KAFKA_HABILITADO=false (no se crea el
+# consumidor ni el productor de alertas; el panel en vivo queda vacio).
