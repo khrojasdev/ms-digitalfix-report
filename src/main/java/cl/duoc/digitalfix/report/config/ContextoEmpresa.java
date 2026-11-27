@@ -12,7 +12,16 @@ public record ContextoEmpresa(
         String correlacion
 ) {
     public boolean esAdmin() {
+        return tieneRol("ADMIN");
+    }
+
+    /** ADMIN o SUPERVISOR: quienes gestionan las ordenes y reaccionan a las alertas. */
+    public boolean gestiona() {
+        return tieneRol("ADMIN") || tieneRol("SUPERVISOR");
+    }
+
+    private boolean tieneRol(String rol) {
         return roles != null && roles.stream()
-                .anyMatch(rol -> rol.equalsIgnoreCase("ADMIN") || rol.equalsIgnoreCase("ROLE_ADMIN"));
+                .anyMatch(r -> r.equalsIgnoreCase(rol) || r.equalsIgnoreCase("ROLE_" + rol));
     }
 }
