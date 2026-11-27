@@ -73,7 +73,7 @@ public class KafkaStreamingConfig {
                 .partitions(t.particiones())
                 .replicas(t.replicas())
                 .config(TopicConfig.CLEANUP_POLICY_CONFIG, TopicConfig.CLEANUP_POLICY_DELETE)
-                .config(TopicConfig.RETENTION_MS_CONFIG, String.valueOf(4 * t.retencionMs()))
+                .config(TopicConfig.RETENTION_MS_CONFIG, String.valueOf(2 * t.retencionMs()))
                 .config(TopicConfig.MIN_IN_SYNC_REPLICAS_CONFIG, String.valueOf(t.minReplicasSincronizadas()))
                 .build();
     }
