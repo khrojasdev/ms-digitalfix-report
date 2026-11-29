@@ -21,4 +21,13 @@ public class ContextoService {
         }
         return contexto.companyId();
     }
+
+    /** Panel en vivo y alertas: ADMIN y SUPERVISOR, siempre de su empresa. */
+    public Long exigirEmpresaGestion() {
+        ContextoEmpresa contexto = obtenerContextoObligatorio();
+        if (!contexto.gestiona()) {
+            throw new AccesoDenegado("El panel en vivo es para los roles ADMIN y SUPERVISOR");
+        }
+        return contexto.companyId();
+    }
 }

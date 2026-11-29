@@ -19,6 +19,49 @@ spring:
     baseline-on-migrate: true
     clean-disabled: true
     locations: classpath:db/migration
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    client-id: ms-digitalfix-report
+    consumer:
+      group-id: ${digitalfix.kafka.grupo}
+      # Un grupo nuevo empieza desde lo mas antiguo que conserve el topico.
+      auto-offset-reset: earliest
+      # El offset lo confirma el contenedor despues de procesar (ack-mode record),
+      # no un temporizador: no se pierde un evento si el servicio se cae a medio camino.
+      enable-auto-commit: false
+      max-poll-records: 100
+      isolation-level: read_committed
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # ErrorHandlingDeserializer: un JSON roto no deja al consumidor en un bucle;
+      # el error llega al manejador y el mensaje va al .DLT.
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+        spring.json.value.default.type: cl.duoc.digitalfix.report.streaming.ActividadOrdenEvento
+        spring.json.use.type.headers: false
+        spring.json.trusted.packages: cl.duoc.digitalfix.*
+        # Rebalanceo incremental: al entrar o salir un consumidor del grupo
+        # solo se mueven las particiones necesarias.
+        partition.assignment.strategy: org.apache.kafka.clients.consumer.CooperativeStickyAssignor
+        session.timeout.ms: 45000
+        heartbeat.interval.ms: 3000
+        max.poll.interval.ms: 300000
+    producer:
+      acks: all
+      compression-type: lz4
+      properties:
+        enable.idempotence: true
+        linger.ms: 10
+        delivery.timeout.ms: 30000
+        request.timeout.ms: 10000
+        max.block.ms: 5000
+        spring.json.add.type.headers: false
+    listener:
+      ack-mode: record
+      missing-topics-fatal: false
+    admin:
+      fail-fast: false
+      modify-topic-configs: true
   rabbitmq:
     host: ${RABBITMQ_HOST:localhost}
     port: ${RABBITMQ_PORT:5672}
@@ -44,6 +87,36 @@ amqp:
   reintentos:
     maximo: 3
     espera-ms: 1000
+
+# Streaming: nombres, parametros y limites centralizados (PropiedadesKafka)
+digitalfix:
+  kafka:
+    habilitado: ${KAFKA_HABILITADO:true}
+    grupo: report-tiempo-real
+    concurrencia: 3                     # un consumidor por particion
+    reconstruir-al-iniciar: true        # relee el topico para rearmar el panel
+    topicos:
+      actividad:
+        nombre: digitalfix.ordenes.actividad
+        particiones: 3
+        replicas: 3
+        retencion-ms: 604800000         # 7 dias
+        min-replicas-sincronizadas: 2
+      alertas:
+        nombre: digitalfix.sla.alertas
+        particiones: 3
+        replicas: 3
+        retencion-ms: 2592000000        # 30 dias
+        min-replicas-sincronizadas: 2
+    reintentos:
+      maximo: 3
+      espera-ms: 1000                   # 1 s, 2 s, 4 s y luego al .DLT
+    sla:
+      minutos-sin-asignar: ${SLA_MINUTOS_SIN_ASIGNAR:30}
+      minutos-por-reasignar: ${SLA_MINUTOS_POR_REASIGNAR:0}
+      minutos-en-desplazamiento: ${SLA_MINUTOS_EN_DESPLAZAMIENTO:90}
+      minutos-en-ejecucion: ${SLA_MINUTOS_EN_EJECUCION:240}
+      revisar-cada-ms: 30000
 
 server:
   port: ${PUERTO:8085}
